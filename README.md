@@ -1,6 +1,13 @@
 # notprism
 
-A Jetpack Compose UI kit with an iOS-flavoured look. It has:
+An attempt at a clean reimplementation of [prism_ui](https://github.com/chen08209/prism_ui),
+the Flutter UI kit, in Jetpack Compose. The look and feel are prism_ui's, and
+all credit for the design goes to its authors. None of its code is used here:
+everything was written from scratch by studying how its components look and
+behave, so this project can be MIT licensed. The icons are
+[MingCute](https://www.mingcute.com/), in place of prism_ui's own glyphs.
+
+It has:
 
 - grouped lists with continuous corners
 - large-title pages that slide in over each other
@@ -8,7 +15,7 @@ A Jetpack Compose UI kit with an iOS-flavoured look. It has:
 - popup menus, alerts and banners
 - colour schemes seeded from one accent, with optional frosted glass
 
-It's MIT licensed and doesn't depend on Material 3.
+It doesn't depend on Material 3.
 
 ## Modules
 
