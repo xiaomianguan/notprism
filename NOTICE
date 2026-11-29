@@ -1,0 +1,18 @@
+notprism is licensed under the MIT License (see LICENSE).
+
+It includes, or depends on, the following third-party work:
+
+- MingCute icons (https://www.mingcute.com), embedded as vector path data in
+  notprism/src/main/kotlin/notprism/icons/MingCute.kt.
+  Copyright MingCute Design. Licensed under the Apache License, Version 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+
+- MaterialKolor material-color-utilities (https://github.com/jordond/MaterialKolor),
+  a dependency, for HCT colors and tonal palettes.
+  Licensed under the Apache License, Version 2.0.
+
+- Haze (https://github.com/chrisbanes/haze), a dependency, for backdrop blur.
+  Licensed under the Apache License, Version 2.0.
+
+- Jetpack Compose and AndroidX, dependencies.
+  Licensed under the Apache License, Version 2.0.
