@@ -96,7 +96,7 @@ fun ListSection(
 fun ListHeader(text: String, modifier: Modifier = Modifier, atTop: Boolean = false) {
     Text(
         text,
-        modifier.padding(start = 21.dp, end = 20.dp, top = if (atTop) 13.dp else 33.dp, bottom = 6.dp),
+        modifier.padding(start = 21.dp, end = 20.dp, top = if (atTop) 0.dp else 33.dp, bottom = 6.dp),
         style = NpTheme.type.headline,
         color = NpTheme.colors.textVariant,
     )
@@ -159,7 +159,7 @@ fun ListRow(
     ) {
         if (leading != null) {
             Box(Modifier.widthIn(min = 24.dp).heightIn(min = 24.dp), contentAlignment = Alignment.Center) {
-                CompositionLocalProvider(LocalIconSize provides 20.dp) { ProvideContent(c.accent) { leading() } }
+                CompositionLocalProvider(LocalIconSize provides 20.dp) { ProvideContent(c.text) { leading() } }
             }
             Box(Modifier.size(16.dp))
         }

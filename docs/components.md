@@ -53,7 +53,8 @@ usage reference.
 
 | Component | Notes |
 | --- | --- |
-| `Page`, `LazyPage`, `PageBar` | Pages with a large-title bar. |
+| `Page`, `LazyPage`, `PageBar` | Pages with a title bar. A top-level page (one with no back button) gets a large title. As content scrolls under the bar, a blur fades in behind it, strongest at the top. |
+| `rememberPageBackdrop()`, `Modifier.pageBackdrop(b)` | For a hand-built page (a grid, say): mark its content as what its `PageBar(backdrop = b)` blurs. |
 | `FloatingDock(items, selected, onSelect)` | A floating pill of destinations with a sliding indicator. Pad content by `dockInset` through `LocalBottomInset`. |
 | `ChromeOver(chrome) { content }` | Lays floating chrome over content, with frosted glass blurring that content. |
 | `BottomBar(items, selected, onSelect)` | A docked bar. |

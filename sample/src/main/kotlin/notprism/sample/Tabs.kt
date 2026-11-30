@@ -1,5 +1,6 @@
 package notprism.sample
 
+import notprism.pageBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,10 +89,19 @@ fun IconsTab() {
     var filter by remember { mutableStateOf("") }
     val shown = remember(filter) { MingCute.all.filter { it.first.contains(filter.trim(), ignoreCase = true) } }
     val c = NpTheme.colors
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val scrolled by remember {
+        androidx.compose.runtime.derivedStateOf {
+            if (grid.firstVisibleItemIndex > 0) 1f else (grid.firstVisibleItemScrollOffset / 40f).coerceIn(0f, 1f)
+        }
+    }
+    val backdrop = notprism.rememberPageBackdrop()
     androidx.compose.foundation.layout.Box {
         val pad = pagePadding(listMargin)
         LazyVerticalGrid(
             GridCells.Adaptive(84.dp),
+            Modifier.pageBackdrop(backdrop),
+            state = grid,
             contentPadding = pad,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -107,7 +117,7 @@ fun IconsTab() {
                 }
             }
         }
-        PageBar("Icons", null, scrolled = 1f)
+        PageBar("Icons", null, scrolled = scrolled, backdrop = backdrop)
     }
 }
 

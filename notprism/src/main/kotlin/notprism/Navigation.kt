@@ -1,5 +1,8 @@
 package notprism
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.input.pointer.pointerInput
 import android.os.Build
 import android.view.RoundedCorner
 import androidx.activity.compose.PredictiveBackHandler
@@ -41,8 +44,10 @@ import notprism.theme.smoothRectPath
 import kotlin.math.abs
 import kotlin.math.min
 
+/** Going back: quick to start, easing out over most of the way. */
+private val PopEasing = CubicBezierEasing(0f, 0f, 0.2f, 1f)
+
 private val pushSpring = spring<Float>(dampingRatio = 1f, stiffness = 320f)
-private val popSpring = spring<Float>(dampingRatio = 1f, stiffness = 420f)
 
 /** How far the page below moves back while one is pushed over it, as a share of the width. */
 private const val BELOW_SHIFT = 0.3f
@@ -95,7 +100,10 @@ class Navigator internal constructor(home: @Composable () -> Unit) {
         if (entries.first() === e) return
         e.leaving = true
         scope.launch {
-            e.progress.animateTo(0f, popSpring)
+            // A long, gently slowing slide, shortened by however far a back
+            // gesture already took the page.
+            val left = e.progress.value
+            e.progress.animateTo(0f, tween((450 * left).toInt().coerceAtLeast(180), easing = PopEasing))
             entries.remove(e)
         }
     }
@@ -136,11 +144,14 @@ internal fun NavigatorHost(nav: Navigator, modifier: Modifier = Modifier) {
         val entries = nav.entries
         val top = entries.last()
         val topP = top.progress.value
-        // The page below shows while the top one is off its place.
-        val shown = if (entries.size > 1 && topP < 1f) entries.takeLast(2) else listOf(top)
+        // The page below stays composed, so going back can start moving at
+        // once instead of first rebuilding it, but it is only drawn while the
+        // top one is off its place.
+        val shown = if (entries.size > 1) entries.takeLast(2) else listOf(top)
         for (e in shown) {
             val isTop = e === top
             val p = e.progress.value
+            val hidden = !isTop && topP >= 1f && !top.leaving
             androidx.compose.runtime.key(e.key) {
                 Box(
                     Modifier
@@ -153,7 +164,11 @@ internal fun NavigatorHost(nav: Navigator, modifier: Modifier = Modifier) {
                                 else -> -BELOW_SHIFT * width * topP
                             }
                             translationX = if (rtl) -dx else dx
+                            alpha = if (hidden) 0f else 1f
                         }
+                        // A page takes every touch that lands on it, so none
+                        // reach the one below.
+                        .pointerInput(Unit) {}
                         .drawWithContent {
                             val origin = e.origin
                             if (isTop && p < 1f && origin != null) {

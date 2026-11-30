@@ -1,5 +1,13 @@
 package notprism
 
+import notprism.theme.emphasized
+import dev.chrisbanes.haze.rememberHazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeProgressive
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.HazeState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -84,12 +92,13 @@ fun Page(
 ) {
     val d = LocalDensity.current
     val scrolled by remember(scrollState) { derivedStateOf { (scrollState.value / with(d) { 16.dp.toPx() }).coerceIn(0f, 1f) } }
+    val backdrop = rememberPageBackdrop()
     Box(modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().keyboardViewport().verticalScroll(scrollState).padding(pagePadding(horizontalPadding)),
+            Modifier.fillMaxSize().keyboardViewport().pageBackdrop(backdrop).verticalScroll(scrollState).padding(pagePadding(horizontalPadding)),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) { content() }
-        PageBar(title, onBack, actions, scrolled)
+        PageBar(title, onBack, actions, scrolled, backdrop)
     }
 }
 
@@ -108,15 +117,16 @@ fun LazyPage(
     val scrolled by remember(state) {
         derivedStateOf { if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / 40f).coerceIn(0f, 1f) }
     }
+    val backdrop = rememberPageBackdrop()
     Box(modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().keyboardViewport(),
+            Modifier.fillMaxSize().keyboardViewport().pageBackdrop(backdrop),
             state = state,
             contentPadding = pagePadding(horizontalPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
-        PageBar(title, onBack, actions, scrolled)
+        PageBar(title, onBack, actions, scrolled, backdrop)
     }
 }
 
@@ -126,30 +136,79 @@ private fun defaultBack(): (() -> Unit)? {
     return if (LocalPageIndex.current > 0) ({ nav.pop() }) else null
 }
 
-/** A page's bar: back button, title and actions over a backdrop that shows as [scrolled] nears 1. */
+/**
+ * What a [PageBar] blurs: the page's content, marked with [pageBackdrop].
+ * [Page] and [LazyPage] set this up themselves; a page built by hand creates
+ * one with [rememberPageBackdrop].
+ */
+class PageBackdrop internal constructor(internal val haze: HazeState)
+
+/** A [PageBackdrop] for a hand-built page. */
 @Composable
-fun PageBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}, scrolled: Float = 0f) {
+fun rememberPageBackdrop(): PageBackdrop {
+    val haze = rememberHazeState()
+    return remember(haze) { PageBackdrop(haze) }
+}
+
+/** Marks this content as what the page's bar blurs as it scrolls under. */
+fun Modifier.pageBackdrop(backdrop: PageBackdrop): Modifier = hazeSource(backdrop.haze)
+
+/**
+ * A page's bar: back button, title and actions. As the content scrolls under
+ * it ([scrolled] nears 1), a blur fades in behind it, strongest at the top and
+ * easing off below the bar.
+ *
+ * A page with no back button is a top-level page, and gets a [large] title.
+ */
+@Composable
+fun PageBar(
+    title: String,
+    onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+    scrolled: Float = 0f,
+    backdrop: PageBackdrop? = null,
+    large: Boolean = onBack == null,
+) {
     val c = NpTheme.colors
     val d = LocalDensity.current
     val top = with(d) { WindowInsets.statusBars.getTop(this).toDp() }
     val bg = c.background
+    val fade = 36.dp
+    val barBottomPx = with(d) { (top + PageBarHeight * 0.6f).toPx() }
     Box(
         Modifier
             .fillMaxWidth()
-            .height(top + PageBarHeight + 20.dp)
-            .drawBehind {
-                if (scrolled > 0f) {
-                    // Solid behind the bar, fading out below it.
-                    val solid = (top + PageBarHeight).toPx() / size.height
-                    drawRect(
-                        Brush.verticalGradient(
-                            0f to bg.copy(alpha = scrolled),
-                            solid to bg.copy(alpha = 0.92f * scrolled),
-                            1f to bg.copy(alpha = 0f),
-                        ),
+            .height(top + PageBarHeight + fade)
+            .then(
+                if (backdrop != null && glassBlurs) Modifier.hazeEffect(backdrop.haze) {
+                    alpha = scrolled
+                    blurEnabled = scrolled > 0f
+                    backgroundColor = bg
+                    blurRadius = 24.dp
+                    noiseFactor = 0f
+                    tints = listOf(HazeTint(bg.copy(alpha = if (c.isDark) 0.72f else 0.68f)))
+                    // Full strength through the status bar and most of the
+                    // bar, then easing to nothing below it.
+                    progressive = HazeProgressive.verticalGradient(
+                        easing = FastOutSlowInEasing,
+                        startY = barBottomPx,
+                        startIntensity = 1f,
+                        endIntensity = 0f,
                     )
-                }
-            },
+                } else Modifier.drawBehind {
+                    if (scrolled > 0f) {
+                        // No blur to be had: solid behind the bar, fading out below it.
+                        val solid = (top + PageBarHeight).toPx() / size.height
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to bg.copy(alpha = scrolled),
+                                solid to bg.copy(alpha = 0.92f * scrolled),
+                                1f to bg.copy(alpha = 0f),
+                            ),
+                        )
+                    }
+                },
+            ),
     ) {
         Row(
             Modifier.padding(top = top).fillMaxWidth().height(PageBarHeight).padding(horizontal = 16.dp),
@@ -160,8 +219,16 @@ fun PageBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.
                     IconButton(MingCute.Regular.ArrowLeft, onBack, contentDescription = "Back")
                 }
             }
-            Text(title, Modifier.weight(1f), style = NpTheme.type.pageTitle, maxLines = 1)
+            Text(
+                title,
+                Modifier.weight(1f).padding(start = if (large && onBack == null) 4.dp else 0.dp),
+                style = if (large) NpTheme.type.title1.emphasized else NpTheme.type.pageTitle.emphasized,
+                maxLines = 1,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
         }
     }
 }
+
+/** Whether the device can blur what's behind (API 31+). */
+private val glassBlurs = android.os.Build.VERSION.SDK_INT >= 31

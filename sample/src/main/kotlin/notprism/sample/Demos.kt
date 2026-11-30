@@ -63,15 +63,15 @@ import notprism.theme.NpTheme
 import kotlin.math.roundToInt
 
 @Composable
-private fun Label(text: String) =
-    Text(text, Modifier.padding(top = 16.dp, bottom = 12.dp), style = NpTheme.type.headline)
+private fun Label(text: String, first: Boolean = false) =
+    Text(text, Modifier.padding(top = if (first) 0.dp else 16.dp, bottom = 12.dp), style = NpTheme.type.headline)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ButtonsDemo() {
     var taps by remember { mutableIntStateOf(0) }
     Page("Buttons") {
-        Label("Kinds")
+        Label("Kinds", first = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button("Filled", { taps++ })
             Button("Tonal", { taps++ }, kind = ButtonKind.Tonal)
@@ -142,7 +142,7 @@ fun ControlsDemo() {
 @Composable
 fun FieldsDemo() {
     Page("Text fields", spacing = 12.dp) {
-        Label("Fields")
+        Label("Fields", first = true)
         TextField(rememberTextFieldState(), placeholder = "Name")
         TextField(rememberTextFieldState(), placeholder = "Password", secure = true)
         TextField(rememberTextFieldState("42"), prefix = "$", suffix = "USD", keyboardType = KeyboardType.Number)
@@ -159,7 +159,7 @@ fun FieldsDemo() {
 fun ProgressDemo() {
     var p by remember { mutableFloatStateOf(0.3f) }
     Page("Progress") {
-        Label("Determinate")
+        Label("Determinate", first = true)
         ProgressBar(p)
         Slider(p, { p = it })
         Label("Indeterminate")
@@ -235,7 +235,7 @@ fun LongListDemo() {
 fun DialogsDemo() {
     val o = overlays
     Page("Dialogs", spacing = 12.dp) {
-        Label("Alerts")
+        Label("Alerts", first = true)
         Button("Alert", {
             o.alert("Allow notifications?", "You can change this later in Settings.", listOf(DialogAction("Not now"), DialogAction("Allow", ButtonKind.Filled)))
         }, Modifier.fillMaxWidth())
@@ -255,7 +255,7 @@ fun DialogsDemo() {
 fun SheetsDemo() {
     val o = overlays
     Page("Sheets", spacing = 12.dp) {
-        Label("Bottom sheets")
+        Label("Bottom sheets", first = true)
         Button("Fit to content", {
             o.sheet(detents = null) {
                 Column(Modifier.padding(bottom = 16.dp)) {
@@ -306,7 +306,7 @@ fun MenusDemo() {
     val o = overlays
     var sort by remember { mutableStateOf("Name") }
     Page("Menus & banners", spacing = 12.dp) {
-        Label("Menus")
+        Label("Menus", first = true)
         MenuAnchor({
             listOf("Name", "Date", "Size").map { s -> MenuItem(s, checked = sort == s) { sort = s } }
         }) { open -> Button("Sort by $sort", open, kind = ButtonKind.Tonal, icon = MingCute.Regular.SortDescending) }
@@ -360,7 +360,7 @@ fun ChartsDemo() {
     val c = NpTheme.colors
     val week = remember { listOf(12f, 18f, 9f, 22f, 17f, 28f, 24f, 31f, 26f, 35f) }
     Page("Charts") {
-        Label("Line")
+        Label("Line", first = true)
         notprism.Card { notprism.LineChart(week) }
         Label("Proportion")
         notprism.Card {
@@ -379,7 +379,7 @@ fun ChartsDemo() {
 fun ZoomDemo() {
     val c = NpTheme.colors
     Page("Zoom") {
-        Label("Tiles that open into pages")
+        Label("Tiles that open into pages", first = true)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for ((title, icon) in listOf("Photos" to MingCute.Regular.Pic, "Music" to MingCute.Regular.Music)) {
                 notprism.ZoomContainer(page = {
