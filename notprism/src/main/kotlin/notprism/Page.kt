@@ -9,6 +9,11 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,11 +159,14 @@ fun rememberPageBackdrop(): PageBackdrop {
 fun Modifier.pageBackdrop(backdrop: PageBackdrop): Modifier = hazeSource(backdrop.haze)
 
 /**
- * A page's bar: back button, title and actions. As the content scrolls under
- * it ([scrolled] nears 1), a blur fades in behind it, strongest at the top and
+ * A page's bar: back button, title and actions, and an optional [header]
+ * under them (a search field, say). As the content scrolls under it
+ * ([scrolled] nears 1), a blur fades in behind it, strongest at the top and
  * easing off below the bar.
  *
  * A page with no back button is a top-level page, and gets a [large] title.
+ * [navigationIcon] and [navigationLabel] change the back button (a close
+ * button on a sheet-like page, say); [onBack] still decides whether it shows.
  */
 @Composable
 fun PageBar(
@@ -168,17 +176,20 @@ fun PageBar(
     scrolled: Float = 0f,
     backdrop: PageBackdrop? = null,
     large: Boolean = onBack == null,
+    navigationIcon: ImageVector = MingCute.Regular.ArrowLeft,
+    navigationLabel: String = "Back",
+    header: (@Composable () -> Unit)? = null,
 ) {
     val c = NpTheme.colors
     val d = LocalDensity.current
     val top = with(d) { WindowInsets.statusBars.getTop(this).toDp() }
     val bg = c.background
     val fade = 36.dp
-    val barBottomPx = with(d) { (top + PageBarHeight * 0.6f).toPx() }
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val barBottomPx = with(d) { (top + PageBarHeight * 0.6f).toPx() } + headerHeight
     Box(
         Modifier
             .fillMaxWidth()
-            .height(top + PageBarHeight + fade)
             .then(
                 if (backdrop != null && glassBlurs) Modifier.hazeEffect(backdrop.haze) {
                     alpha = scrolled
@@ -187,8 +198,8 @@ fun PageBar(
                     blurRadius = 24.dp
                     noiseFactor = 0f
                     tints = listOf(HazeTint(bg.copy(alpha = if (c.isDark) 0.72f else 0.68f)))
-                    // Full strength through the status bar and most of the
-                    // bar, then easing to nothing below it.
+                    // Full strength through the status bar, most of the bar
+                    // and the header, then easing to nothing below them.
                     progressive = HazeProgressive.verticalGradient(
                         easing = FastOutSlowInEasing,
                         startY = barBottomPx,
@@ -198,7 +209,7 @@ fun PageBar(
                 } else Modifier.drawBehind {
                     if (scrolled > 0f) {
                         // No blur to be had: solid behind the bar, fading out below it.
-                        val solid = (top + PageBarHeight).toPx() / size.height
+                        val solid = (size.height - fade.toPx()) / size.height
                         drawRect(
                             Brush.verticalGradient(
                                 0f to bg.copy(alpha = scrolled),
@@ -210,22 +221,26 @@ fun PageBar(
                 },
             ),
     ) {
-        Row(
-            Modifier.padding(top = top).fillMaxWidth().height(PageBarHeight).padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                Box(Modifier.padding(start = 4.dp, end = 16.dp)) {
-                    IconButton(MingCute.Regular.ArrowLeft, onBack, contentDescription = "Back")
+        Column(Modifier.padding(top = top).fillMaxWidth()) {
+            Row(
+                Modifier.fillMaxWidth().height(PageBarHeight).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (onBack != null) {
+                    Box(Modifier.padding(start = 4.dp, end = 16.dp)) {
+                        IconButton(navigationIcon, onBack, contentDescription = navigationLabel)
+                    }
                 }
+                Text(
+                    title,
+                    Modifier.weight(1f).padding(start = if (large && onBack == null) 4.dp else 0.dp),
+                    style = if (large) NpTheme.type.title1.emphasized else NpTheme.type.pageTitle.emphasized,
+                    maxLines = 1,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
             }
-            Text(
-                title,
-                Modifier.weight(1f).padding(start = if (large && onBack == null) 4.dp else 0.dp),
-                style = if (large) NpTheme.type.title1.emphasized else NpTheme.type.pageTitle.emphasized,
-                maxLines = 1,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
+            if (header != null) Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }) { header() }
+            Spacer(Modifier.height(fade))
         }
     }
 }
