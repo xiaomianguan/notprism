@@ -3,9 +3,11 @@ package notprism
 import notprism.theme.emphasized
 import dev.chrisbanes.haze.rememberHazeState
 import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.layout.ime
@@ -191,22 +193,27 @@ fun PageBar(
         Modifier
             .fillMaxWidth()
             .then(
-                if (backdrop != null && glassBlurs) Modifier.hazeEffect(backdrop.haze) {
-                    alpha = scrolled
-                    blurEnabled = scrolled > 0f
-                    backgroundColor = bg
-                    blurRadius = 24.dp
-                    noiseFactor = 0f
-                    tints = listOf(HazeTint(bg.copy(alpha = if (c.isDark) 0.72f else 0.68f)))
-                    // Full strength through the status bar, most of the bar
-                    // and the header, then easing to nothing below them.
-                    progressive = HazeProgressive.verticalGradient(
-                        easing = FastOutSlowInEasing,
-                        startY = barBottomPx,
-                        startIntensity = 1f,
-                        endIntensity = 0f,
-                    )
-                } else Modifier.drawBehind {
+                if (backdrop != null && glassBlurs) Modifier.hazeBlur(
+                    HazeInput.Sources(backdrop.haze),
+                    remember(scrolled, bg, c.isDark, barBottomPx) {
+                        HazeBlurStyle {
+                            alpha(scrolled)
+                            blurEnabled(scrolled > 0f)
+                            backgroundColor(bg)
+                            blurRadius(24.dp)
+                            noiseFactor(0f)
+                            colorEffects(listOf(HazeColorEffect.tint(bg.copy(alpha = if (c.isDark) 0.72f else 0.68f))))
+                            // Full strength through the status bar, most of the bar
+                            // and the header, then easing to nothing below them.
+                            progressive(HazeProgressive.verticalGradient(
+                                easing = FastOutSlowInEasing,
+                                startY = barBottomPx,
+                                startIntensity = 1f,
+                                endIntensity = 0f,
+                            ))
+                        }
+                    },
+                ) else Modifier.drawBehind {
                     if (scrolled > 0f) {
                         // No blur to be had: solid behind the bar, fading out below it.
                         val solid = (size.height - fade.toPx()) / size.height

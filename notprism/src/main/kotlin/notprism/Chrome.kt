@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,9 +49,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import notprism.theme.Glass
 import notprism.theme.LocalGlass
 import notprism.theme.NpTheme
@@ -81,16 +83,17 @@ fun Modifier.chrome(shape: Shape, color: Color, refract: Boolean = true): Modifi
         return@composed liquidGlass(shape, color.copy(alpha = if (c.isDark) 0.3f else 0.35f))
     }
     val tint = color.copy(alpha = if (ultra) (if (c.isDark) 0.35f else 0.45f) else (if (c.isDark) 0.6f else 0.7f))
-    var m = clip(shape).hazeEffect(
-        haze,
-        HazeStyle(
-            backgroundColor = c.background,
-            tints = listOf(HazeTint(tint)),
-            blurRadius = if (ultra) 16.dp else 28.dp,
-            noiseFactor = if (ultra) 0f else 0.05f,
-            fallbackTint = HazeTint(color.copy(alpha = 0.92f)),
-        ),
-    )
+    val background = c.background
+    val style = remember(background, tint, color, ultra) {
+        HazeBlurStyle {
+            backgroundColor(background)
+            colorEffects(listOf(HazeColorEffect.tint(tint)))
+            blurRadius(if (ultra) 16.dp else 28.dp)
+            noiseFactor(if (ultra) 0f else 0.05f)
+            fallbackColorEffect(HazeColorEffect.tint(color.copy(alpha = 0.92f)))
+        }
+    }
+    var m = clip(shape).hazeBlur(HazeInput.Sources(haze), style)
     if (ultra) {
         // A lit rim, brightest at the top left.
         m = m.border(

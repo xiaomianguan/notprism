@@ -23,4 +23,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.material.color.utilities)
     implementation(libs.haze)
+    implementation(libs.haze.blur)
 }
