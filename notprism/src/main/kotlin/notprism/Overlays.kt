@@ -37,6 +37,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -627,6 +628,9 @@ private fun BannerHost(overlays: Overlays) {
                 BannerKind.Warning -> c.warning
                 BannerKind.Error -> c.danger
             }
+            // A one-line banner is a pill; a longer message wraps (never cut off) in a rounded card.
+            var lines by remember { mutableIntStateOf(1) }
+            val shape = if (lines <= 1) Shapes.pill else Shapes.xl
             val icon = b.icon ?: when (b.kind) {
                 BannerKind.Info -> notprism.icons.MingCute.Filled.Information
                 BannerKind.Success -> notprism.icons.MingCute.Filled.CheckCircle
@@ -641,10 +645,10 @@ private fun BannerHost(overlays: Overlays) {
                         translationY = -(1 - shown.value) * 80.dp.toPx()
                         alpha = shown.value.coerceIn(0f, 1f)
                     }
-                    .shadow(12.dp, Shapes.pill, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
+                    .shadow(12.dp, shape, ambientColor = Color.Black.copy(alpha = 0.2f), spotColor = Color.Black.copy(alpha = 0.2f))
                     .pressable({ b.visible = false }),
                 color = if (c.isDark) c.surfaceRaised else c.surfaceFloating,
-                shape = Shapes.pill,
+                shape = shape,
             ) {
                 Row(
                     Modifier.padding(start = 14.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
@@ -652,7 +656,7 @@ private fun BannerHost(overlays: Overlays) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Icon(icon, size = 22.dp, tint = tint)
-                    Text(b.text, style = NpTheme.type.subheadline.emphasized, maxLines = 2)
+                    Text(b.text, style = NpTheme.type.subheadline.emphasized, onTextLayout = { lines = it.lineCount })
                 }
             }
         }
