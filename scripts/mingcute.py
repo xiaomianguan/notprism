@@ -82,7 +82,6 @@ package notprism.icons
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /** The MingCute icons this library ships, as 24dp vectors tinted by their [notprism.Icon]. */
@@ -103,7 +102,7 @@ private fun icon(name: String, vararg paths: Pair<String, Boolean>): ImageVector
     val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
     for ((d, evenOdd) in paths) {{
         b.addPath(
-            pathData = addPathNodes(d),
+            pathData = svgPathNodes(d),
             pathFillType = if (evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
             fill = SolidColor(androidx.compose.ui.graphics.Color.Black),
         )
