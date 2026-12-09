@@ -2,6 +2,7 @@ package notprism
 
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
@@ -139,8 +140,13 @@ fun TextField(
                 if (leadingIcon != null) Icon(leadingIcon, size = 20.dp, tint = c.textSecondary)
                 if (prefix != null) Text(prefix, style = style, color = c.textSecondary)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (state.text.isEmpty() && placeholder != null) Text(placeholder, style = style, color = c.textTertiary, maxLines = 1)
-                    val decorator: @Composable (@Composable () -> Unit) -> Unit = { it() }
+                    // The placeholder is the field's decoration: as the field's child, it names it for TalkBack.
+                    val decorator = TextFieldDecorator { field ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (state.text.isEmpty() && placeholder != null) Text(placeholder, style = style, color = c.textTertiary, maxLines = 1)
+                            field()
+                        }
+                    }
                     if (secure) {
                         BasicSecureTextField(
                             state,
@@ -150,6 +156,7 @@ fun TextField(
                             cursorBrush = SolidColor(c.accent),
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             inputTransformation = inputTransformation,
+                            decorator = decorator,
                         )
                     } else {
                         BasicTextField(
@@ -161,6 +168,7 @@ fun TextField(
                             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
                             lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(3, 8),
                             inputTransformation = inputTransformation,
+                            decorator = decorator,
                         )
                     }
                 }
